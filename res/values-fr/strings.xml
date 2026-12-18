@@ -3,10 +3,10 @@
     <string name="app_name">AxPcMode</string>
     <string name="settings">Paramètres</string>
     <!-- Settings -->
-    <string name="pc_mode_title">PC Mode</string>
+    <string name="pc_mode_title">Mode PC</string>
     <string name="pref_category_general">Général</string>
     <string name="pref_category_taskbar">Taskbar</string>
-    <string name="pref_enable_pc_mode_title">Enable PC Mode</string>
+    <string name="pref_enable_pc_mode_title">Activer le mode PC</string>
     <string name="pref_enable_pc_mode_summary">Transformez votre appareil en une expérience PC</string>
     <string name="pref_taskbar_timeout_title">Auto-hide timeout</string>
     <string name="pref_taskbar_timeout_summary">Duration before taskbar hides automatically</string>
@@ -29,7 +29,7 @@
     <string name="available_tiles">Tuiles disponibles (glissez/appuyer pour ajouter)</string>
     <string name="drag_tiles_here">Drag tiles here</string>
     <string name="all_tiles_added">All tiles added</string>
-    <string name="edit_tiles">Edit Tiles</string>
+    <string name="edit_tiles">Modifier les tuiles</string>
     <string name="calendar_today">Aujourd\'hui</string>
     <string name="calendar_no_events">Pas d\'évènements</string>
     <string name="wallpaper_settings_title">Paramètres du fond d\'écran</string>
@@ -37,7 +37,7 @@
     <string name="remove_custom_wallpaper">Retirer le fond d\'écran personnalisé</string>
     <string name="wallpaper_preview_title">Preview</string>
     <string name="wallpaper_preview_summary">Fond d\'écran du bureau montré derrière les applications et la barre des tâches</string>
-    <string name="wallpaper_actions_title">Wallpaper</string>
+    <string name="wallpaper_actions_title">Fond d\'écran</string>
     <string name="wallpaper_scaling_title">Mise à l\'échelle</string>
     <string name="wallpaper_scaling_summary">Choisissez comment l\'image est ajustée au bureau</string>
     <string name="wallpaper_scale_fill">Fill</string>
