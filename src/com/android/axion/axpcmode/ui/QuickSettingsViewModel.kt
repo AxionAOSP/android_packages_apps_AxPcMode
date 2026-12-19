@@ -72,10 +72,11 @@ class QuickSettingsViewModel @Inject constructor(
     }
 
     fun toggleEditMode() {
-        if (!_isEditMode.value) {
-            repository.refreshTiles()
+        val entering = !_isEditMode.value
+        _isEditMode.value = entering
+        if (entering) {
+            repository.onEditModeEntered()
         }
-        _isEditMode.value = !_isEditMode.value
     }
 
     fun addTile(spec: String) {
@@ -172,6 +173,10 @@ class QuickSettingsViewModel @Inject constructor(
         val normalizedRet = ret.coerceIn(0f, 12f)
         val linear = normalizedRet / 12
         return min + (max - min) * linear
+    }
+
+    fun setPanelVisible(visible: Boolean) {
+        repository.setPanelVisible(visible)
     }
 
     fun onCleanup() {

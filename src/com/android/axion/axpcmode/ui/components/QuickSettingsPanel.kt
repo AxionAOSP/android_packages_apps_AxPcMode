@@ -71,6 +71,11 @@ fun QuickSettingsPanel(viewModel: QuickSettingsViewModel, modifier: Modifier = M
     val activeDetailId by viewModel.activeDetailId.collectAsState()
     val isEditMode by viewModel.isEditMode.collectAsState()
 
+    DisposableEffect(viewModel) {
+        viewModel.setPanelVisible(true)
+        onDispose { viewModel.setPanelVisible(false) }
+    }
+
     val configuration = LocalConfiguration.current
     val safeMaxHeight = (configuration.screenHeightDp - 80).dp
 
@@ -300,6 +305,7 @@ fun QsTileEditor(
                                         EditorQsTile(
                                             label = tile.label,
                                             spec = tile.spec,
+                                            icon = tile.icon,
                                             isAdded = true,
                                             onAction = {
                                                 val removed = dragDropState.removeTile(tile.spec)
@@ -308,6 +314,7 @@ fun QsTileEditor(
                                                         AvailableTileData(
                                                             spec = removed.spec,
                                                             label = removed.label,
+                                                            icon = removed.icon,
                                                         )
                                                     )
                                                     viewModel.saveTiles(dragDropState.tileSpecs())
@@ -367,6 +374,7 @@ fun QsTileEditor(
                                     AvailableTileData(
                                         spec = removed.spec,
                                         label = removed.label,
+                                        icon = removed.icon,
                                     )
                                 )
                                 viewModel.saveTiles(dragDropState.tileSpecs())
@@ -394,6 +402,7 @@ fun QsTileEditor(
                                 EditorQsTile(
                                     label = tile.label,
                                     spec = tile.spec,
+                                    icon = tile.icon,
                                     isAdded = false,
                                     onAction = {
                                         availableList.remove(tile)
@@ -404,6 +413,7 @@ fun QsTileEditor(
                                                 secondaryLabel = "",
                                                 state = 1,
                                                 isTransient = false,
+                                                icon = tile.icon,
                                             )
                                         )
                                         viewModel.saveTiles(dragDropState.tileSpecs())
@@ -435,7 +445,14 @@ fun QsTileEditor(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun EditorQsTile(label: String, spec: String, isAdded: Boolean, onAction: () -> Unit) {
+fun EditorQsTile(
+    label: String,
+    spec: String,
+    icon: android.graphics.drawable.Icon? = null,
+    isAdded: Boolean,
+    onAction: () -> Unit,
+) {
+    val customBitmap = com.android.axion.axpcmode.ui.components.qs.rememberTileIconBitmap(icon)
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -450,12 +467,21 @@ fun EditorQsTile(label: String, spec: String, isAdded: Boolean, onAction: () -> 
                         .clickable { onAction() },
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(
-                    TileIconMapping.getIcon(spec),
-                    contentDescription = label,
-                    tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(24.dp),
-                )
+                if (customBitmap != null) {
+                    Icon(
+                        bitmap = customBitmap,
+                        contentDescription = label,
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(24.dp),
+                    )
+                } else {
+                    Icon(
+                        TileIconMapping.getIcon(spec),
+                        contentDescription = label,
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
             }
 
             Box(

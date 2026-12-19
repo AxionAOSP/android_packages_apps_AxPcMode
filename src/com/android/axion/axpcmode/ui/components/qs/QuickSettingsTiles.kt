@@ -7,10 +7,18 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.Icon
+import android.util.LruCache
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.vector.*
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.android.axion.axpcmode.services.QSTileData
@@ -36,6 +44,7 @@ fun QsTile(tileData: QSTileData, modifier: Modifier = Modifier, onClick: () -> U
             else -> MaterialTheme.colorScheme.onSurface
         }
 
+    val customBitmap = rememberTileIconBitmap(tileData.icon)
     val icon = TileIconMapping.getIcon(tileData.spec)
 
     val interactionSource = remember { MutableInteractionSource() }
@@ -77,6 +86,13 @@ fun QsTile(tileData: QSTileData, modifier: Modifier = Modifier, onClick: () -> U
                     color = contentColor,
                     strokeWidth = 2.dp,
                 )
+            } else if (customBitmap != null) {
+                Icon(
+                    bitmap = customBitmap,
+                    contentDescription = tileData.label,
+                    tint = contentColor,
+                    modifier = Modifier.size(24.dp),
+                )
             } else {
                 Icon(
                     icon,
@@ -108,4 +124,57 @@ fun QsTile(tileData: QSTileData, modifier: Modifier = Modifier, onClick: () -> U
             textAlign = TextAlign.Center,
         )
     }
+}
+
+private val tileIconBitmapCache = LruCache<String, ImageBitmap>(64)
+
+@Composable
+internal fun rememberTileIconBitmap(icon: Icon?): ImageBitmap? {
+    val context = LocalContext.current
+    val resourceKey =
+        if (icon != null && icon.type == Icon.TYPE_RESOURCE) {
+            "${icon.resPackage}:${icon.resId}"
+        } else {
+            null
+        }
+    val cachedInitial = remember(resourceKey) { resourceKey?.let(tileIconBitmapCache::get) }
+    var bitmap by remember(resourceKey, icon) { mutableStateOf(cachedInitial) }
+
+    LaunchedEffect(resourceKey, icon) {
+        if (icon == null) {
+            bitmap = null
+            return@LaunchedEffect
+        }
+        if (resourceKey != null) {
+            val hit = tileIconBitmapCache.get(resourceKey)
+            if (hit != null) {
+                bitmap = hit
+                return@LaunchedEffect
+            }
+        }
+        val decoded = withContext(Dispatchers.IO) { loadTileIconBitmap(context, icon) }
+        if (decoded != null && resourceKey != null) {
+            tileIconBitmapCache.put(resourceKey, decoded)
+        }
+        bitmap = decoded
+    }
+    return bitmap
+}
+
+internal fun loadTileIconBitmap(context: android.content.Context, icon: Icon?): ImageBitmap? {
+    if (icon == null) return null
+    return runCatching {
+        val drawable = icon.loadDrawable(context) ?: return null
+        val existingBmp = (drawable as? BitmapDrawable)?.bitmap
+        if (existingBmp != null && !existingBmp.isRecycled) {
+            return@runCatching existingBmp.asImageBitmap()
+        }
+        val sizePx =
+            (24f * context.resources.displayMetrics.density).toInt().coerceIn(48, 64)
+        val bmp = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        drawable.setBounds(0, 0, sizePx, sizePx)
+        drawable.draw(canvas)
+        bmp.asImageBitmap()
+    }.getOrNull()
 }

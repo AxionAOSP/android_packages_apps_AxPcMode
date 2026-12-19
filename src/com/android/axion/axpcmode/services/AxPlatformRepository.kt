@@ -42,6 +42,7 @@ class AxPlatformRepository(context: Context) {
     private val callback =
         AxPlatformClient.StateCallback { key, state ->
             getOrCreateFlow(key).tryEmit(state)
+            anyStateFlow.tryEmit(key)
         }
 
     fun connect() {
@@ -64,11 +65,28 @@ class AxPlatformRepository(context: Context) {
         }
     }
 
+    private val anyStateFlow =
+        MutableSharedFlow<String>(
+            replay = 0,
+            extraBufferCapacity = 32,
+            onBufferOverflow = BufferOverflow.DROP_OLDEST,
+        )
+
+    val keysFlow: Flow<String> get() = anyStateFlow
+
     fun toggle(feature: String) = client.toggle(feature)
+
+    fun setCustomTilesListening(specsCsv: String) = client.setCustomTilesListening(specsCsv)
+
+    fun discoverCustomTiles() = client.discoverCustomTiles()
 
     fun getSupportedFeatures(): Array<String> = client.getSupportedFeatures()
 
     fun getState(feature: String): AxFeatureState = client.getState(feature)
+
+    fun getAllStates(): Map<String, AxFeatureState> = client.states
+
+    fun hasSavedTileSpecs(): Boolean = prefs.contains(KEY_TILE_SPECS)
 
     fun getSavedTileSpecs(): List<String> {
         val saved = prefs.getString(KEY_TILE_SPECS, null) ?: return DEFAULT_TILES

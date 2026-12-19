@@ -20,6 +20,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.graphics.drawable.Icon
 import android.hardware.display.BrightnessInfo
 import android.hardware.display.DisplayManager
 import android.media.AudioManager
@@ -27,12 +28,15 @@ import android.provider.Settings
 import com.android.axion.compose.preferences.SettingsFlow
 import com.android.axion.compose.preferences.SettingsType
 import com.android.axion.platform.AxFeatureState
+import com.android.axion.platform.AxPlatformClient
+import com.android.axion.platform.AxPlatformFeature
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
@@ -47,11 +51,13 @@ data class QSTileData(
     val secondaryLabel: String,
     val state: Int,
     val isTransient: Boolean,
+    val icon: Icon? = null,
 )
 
 data class AvailableTileData(
     val spec: String,
     val label: String,
+    val icon: Icon? = null,
 )
 
 class QuickSettingsRepository(
@@ -95,6 +101,9 @@ class QuickSettingsRepository(
 
     private var savedSpecs = platformRepo.getSavedTileSpecs()
     private val tileCollectorJobs = mutableListOf<Job>()
+    private var panelVisible = false
+    private var refreshJob: Job? = null
+    private var customUnbindJob: Job? = null
 
     private var userSlidingVolume = false
     private var volumeDebounceJob: Job? = null
@@ -121,43 +130,135 @@ class QuickSettingsRepository(
             Context.RECEIVER_NOT_EXPORTED,
         )
 
+        platformRepo.connect()
+        platformRepo.keysFlow
+            .onEach { key ->
+                if (key == AxPlatformClient.KEY_SUPPORTED_FEATURES ||
+                    _availableTiles.value.isEmpty()
+                ) {
+                    refreshTiles()
+                } else if (AxPlatformFeature.isCustomFeature(key)) {
+                    updateAvailableTileLabelOrIcon(key)
+                }
+            }
+            .launchIn(scope)
         refreshTiles()
         collectTileStates()
     }
 
-    private fun refreshTilesFromState() {
-        val previous = _qsTiles.value.associateBy { it.spec }
-        _qsTiles.value = savedSpecs.map { spec ->
-            val state = platformRepo.getState(spec)
-            if (state.isEmpty) {
-                previous[spec] ?: stateToTileData(spec, state)
-            } else {
-                stateToTileData(spec, state)
+    private fun updateAvailableTileLabelOrIcon(spec: String) {
+        scope.launch {
+            val state = withContext(Dispatchers.IO) { platformRepo.getState(spec) }
+            if (state.isEmpty) return@launch
+            val current = _availableTiles.value
+            val idx = current.indexOfFirst { it.spec == spec }
+            if (idx >= 0) {
+                val updated = current.toMutableList()
+                updated[idx] = AvailableTileData(
+                    spec = spec,
+                    label = state.label ?: updated[idx].label,
+                    icon = state.icon ?: updated[idx].icon,
+                )
+                _availableTiles.value = updated
+            }
+        }
+    }
+
+    private fun applySingleTileState(spec: String, state: AxFeatureState) {
+        if (state.isEmpty) return
+        val current = _qsTiles.value
+        val idx = current.indexOfFirst { it.spec == spec }
+        if (idx >= 0) {
+            val next = stateToTileData(spec, state)
+            if (current[idx] != next) {
+                val mutable = current.toMutableList()
+                mutable[idx] = next
+                _qsTiles.value = mutable
             }
         }
     }
 
     fun refreshTiles() {
-        refreshTilesFromState()
-        refreshAvailableTiles()
-    }
-
-    private fun refreshAvailableTiles() {
-        val supported = platformRepo.getSupportedFeatures().toSet()
-        val activeSpecs = savedSpecs.toSet()
-        _availableTiles.value = supported
-            .filter { it !in activeSpecs }
-            .map { spec ->
-                val state = platformRepo.getState(spec)
-                AvailableTileData(
-                    spec = spec,
-                    label = state.label ?: spec,
-                )
+        refreshJob?.cancel()
+        refreshJob = scope.launch {
+            val (supported, allStates) =
+                withContext(Dispatchers.IO) {
+                    platformRepo.getSupportedFeatures().toList() to platformRepo.getAllStates()
+                }
+            if (supported.isNotEmpty() && !platformRepo.hasSavedTileSpecs()) {
+                val supportedSet = supported.toSet()
+                val prunedDefaults = AxPlatformRepository.DEFAULT_TILES.filter { it in supportedSet }
+                if (prunedDefaults.isNotEmpty() && prunedDefaults != savedSpecs) {
+                    savedSpecs = prunedDefaults
+                    collectTileStates()
+                }
             }
+            val activeSnapshot = savedSpecs
+            val previous = _qsTiles.value.associateBy { it.spec }
+            _qsTiles.value =
+                activeSnapshot.map { spec ->
+                    val state = allStates[spec]
+                    if (state == null || state.isEmpty) {
+                        previous[spec] ?: stateToTileData(spec, AxFeatureState.fromBundle(null))
+                    } else {
+                        stateToTileData(spec, state)
+                    }
+                }
+            if (supported.isNotEmpty()) {
+                val activeSet = activeSnapshot.toSet()
+                _availableTiles.value =
+                    supported
+                        .filter { it !in activeSet }
+                        .map { spec ->
+                            val state = allStates[spec]
+                            AvailableTileData(
+                                spec = spec,
+                                label = state?.label ?: spec,
+                                icon = state?.icon,
+                            )
+                        }
+            }
+        }
     }
 
     fun clickTile(spec: String) {
         platformRepo.toggle(spec)
+    }
+
+    fun onEditModeEntered() {
+        scope.launch(Dispatchers.IO) {
+            platformRepo.discoverCustomTiles()
+        }
+        refreshTiles()
+    }
+
+    fun setPanelVisible(visible: Boolean) {
+        if (panelVisible == visible) return
+        panelVisible = visible
+        customUnbindJob?.cancel()
+        if (visible) {
+            pushCustomListeningNow(active = true)
+            refreshTiles()
+        } else {
+            customUnbindJob = scope.launch {
+                delay(CUSTOM_UNBIND_GRACE_MS)
+                if (!panelVisible) {
+                    pushCustomListeningNow(active = false)
+                }
+            }
+        }
+    }
+
+    private fun pushCustomListeningNow(active: Boolean) {
+        val customCsv =
+            if (active) {
+                savedSpecs.filter { AxPlatformFeature.isCustomFeature(it) }.joinToString(",")
+            } else {
+                ""
+            }
+        scope.launch(Dispatchers.IO) {
+            platformRepo.setCustomTilesListening(customCsv)
+        }
     }
 
     fun saveTiles(specs: List<String>) {
@@ -170,10 +271,15 @@ class QuickSettingsRepository(
     private fun collectTileStates() {
         tileCollectorJobs.forEach { it.cancel() }
         tileCollectorJobs.clear()
+        if (panelVisible) {
+            pushCustomListeningNow(active = true)
+        }
         savedSpecs.forEach { spec ->
-            val job = platformRepo.stateFlow(spec)
-                .onEach { refreshTilesFromState() }
-                .launchIn(scope)
+            val job =
+                platformRepo
+                    .stateFlow(spec)
+                    .onEach { state -> applySingleTileState(spec, state) }
+                    .launchIn(scope)
             tileCollectorJobs.add(job)
         }
     }
@@ -202,12 +308,22 @@ class QuickSettingsRepository(
     }
 
     fun onDestroy() {
+        panelVisible = false
+        refreshJob?.cancel()
+        customUnbindJob?.cancel()
         volumeDebounceJob?.cancel()
-        context.unregisterReceiver(volumeReceiver)
-        platformRepo.disconnect()
+        tileCollectorJobs.forEach { it.cancel() }
+        tileCollectorJobs.clear()
+        runCatching { context.unregisterReceiver(volumeReceiver) }
+        scope.launch(Dispatchers.IO) {
+            platformRepo.setCustomTilesListening("")
+            platformRepo.disconnect()
+        }
     }
 
     companion object {
+        private const val CUSTOM_UNBIND_GRACE_MS = 15_000L
+
         private fun stateToTileData(spec: String, state: AxFeatureState): QSTileData =
             QSTileData(
                 spec = spec,
@@ -215,6 +331,7 @@ class QuickSettingsRepository(
                 secondaryLabel = state.secondaryLabel ?: "",
                 state = state.tileState,
                 isTransient = false,
+                icon = state.icon,
             )
     }
 }
