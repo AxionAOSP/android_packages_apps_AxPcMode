@@ -51,6 +51,7 @@ import androidx.compose.material3.ToggleButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -197,8 +198,9 @@ private fun WallpaperPreviewCard(
                 contentAlignment = Alignment.Center,
             ) {
                 if (bitmap != null) {
+                    val imageBitmap = remember(bitmap) { bitmap.asImageBitmap() }
                     Image(
-                        bitmap = bitmap.asImageBitmap(),
+                        bitmap = imageBitmap,
                         contentDescription = stringResource(R.string.wallpaper_preview_desc),
                         contentScale = scaleMode.toContentScale(),
                         modifier = Modifier.fillMaxSize(),

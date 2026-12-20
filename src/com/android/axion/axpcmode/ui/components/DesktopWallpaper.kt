@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -40,8 +41,9 @@ fun DesktopWallpaper(
             .background(MaterialTheme.colorScheme.surfaceContainerHighest),
     ) {
         if (wallpaperBitmap != null) {
+            val imageBitmap = remember(wallpaperBitmap) { wallpaperBitmap.asImageBitmap() }
             Image(
-                bitmap = wallpaperBitmap.asImageBitmap(),
+                bitmap = imageBitmap,
                 contentDescription = stringResource(R.string.desktop_wallpaper_desc),
                 contentScale = contentScale,
                 modifier = Modifier.fillMaxSize(),
