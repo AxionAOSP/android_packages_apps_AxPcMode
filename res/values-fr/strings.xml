@@ -28,7 +28,7 @@
     <string name="active_tiles">Tuiles actives (glissez pour réarranger/retirer)</string>
     <string name="available_tiles">Tuiles disponibles (glissez/appuyer pour ajouter)</string>
     <string name="drag_tiles_here">Drag tiles here</string>
-    <string name="all_tiles_added">All tiles added</string>
+    <string name="all_tiles_added">Toutes les tuiles ajoutées</string>
     <string name="edit_tiles">Modifier les tuiles</string>
     <string name="calendar_today">Aujourd\'hui</string>
     <string name="calendar_no_events">Pas d\'évènements</string>
