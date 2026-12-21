@@ -14,15 +14,15 @@
     <!-- Context Menus -->
     <string name="action_floating_window">Fenêtre flottante</string>
     <string name="action_close_app">Fermer</string>
-    <string name="action_pin_to_taskbar">Pin to Taskbar</string>
-    <string name="action_unpin_from_taskbar">Unpin from Taskbar</string>
+    <string name="action_pin_to_taskbar">Épingler à la barre des tâches</string>
+    <string name="action_unpin_from_taskbar">Détacher de la barre des tâches</string>
     <string name="action_add_to_desktop">Ajouter au bureau</string>
     <string name="action_remove_from_desktop">Retirer du bureau</string>
     <string name="action_app_info">Infos de l\'application</string>
     <!-- Panels & UI -->
     <string name="task_overview_no_active_tasks">Pas de tâches actives</string>
     <string name="task_overview_clear_all">Effacer toutes les tâches</string>
-    <string name="task_overview_close_task_format">Close %1$s</string>
+    <string name="task_overview_close_task_format">Fermer %1$s</string>
     <string name="desktop_wallpaper_desc">Fond d\'écran du bureau</string>
     <string name="search_apps_hint">Rechercher des applications...</string>
     <string name="active_tiles">Tuiles actives (glissez pour réarranger/retirer)</string>
