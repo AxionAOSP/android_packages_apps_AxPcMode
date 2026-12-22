@@ -35,7 +35,7 @@
     <string name="wallpaper_settings_title">Paramètres du fond d\'écran</string>
     <string name="select_wallpaper">Sélectionner le fond d\'écran</string>
     <string name="remove_custom_wallpaper">Retirer le fond d\'écran personnalisé</string>
-    <string name="wallpaper_preview_title">Preview</string>
+    <string name="wallpaper_preview_title">Aperçu</string>
     <string name="wallpaper_preview_summary">Fond d\'écran du bureau montré derrière les applications et la barre des tâches</string>
     <string name="wallpaper_actions_title">Fond d\'écran</string>
     <string name="wallpaper_scaling_title">Mise à l\'échelle</string>
@@ -49,6 +49,6 @@
     <string name="wallpaper_scale_center">Center</string>
     <string name="wallpaper_scale_center_summary">Garder l\'image à sa taille originelle</string>
     <string name="back_to_desktop">Retour au bureau</string>
-    <string name="wallpaper_preview_desc">Prévisualisation du fond d\'écran</string>
+    <string name="wallpaper_preview_desc">Aperçu du fond d\'écran</string>
     <string name="action_wallpaper_settings">Paramètres du fond d\'écran</string>
 </resources>
