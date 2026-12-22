@@ -40,13 +40,13 @@
     <string name="wallpaper_actions_title">Fond d\'écran</string>
     <string name="wallpaper_scaling_title">Mise à l\'échelle</string>
     <string name="wallpaper_scaling_summary">Choisissez comment l\'image est ajustée au bureau</string>
-    <string name="wallpaper_scale_fill">Fill</string>
+    <string name="wallpaper_scale_fill">Remplir</string>
     <string name="wallpaper_scale_fill_summary">Rogner les bords pour couvrir tout le bureau</string>
-    <string name="wallpaper_scale_fit">Fit</string>
+    <string name="wallpaper_scale_fit">Ajuster</string>
     <string name="wallpaper_scale_fit_summary">Montrer l\'image entière avec de l\'espace vide si besoin</string>
     <string name="wallpaper_scale_stretch">Étirer</string>
     <string name="wallpaper_scale_stretch_summary">Remplir le bureau sans rognage</string>
-    <string name="wallpaper_scale_center">Center</string>
+    <string name="wallpaper_scale_center">Centre</string>
     <string name="wallpaper_scale_center_summary">Garder l\'image à sa taille originelle</string>
     <string name="back_to_desktop">Retour au bureau</string>
     <string name="wallpaper_preview_desc">Aperçu du fond d\'écran</string>
