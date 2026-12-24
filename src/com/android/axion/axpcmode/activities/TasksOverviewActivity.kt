@@ -18,6 +18,7 @@ package com.android.axion.axpcmode.activities
 
 import android.R
 import android.app.ActivityManager
+import android.app.ActivityTaskManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -118,6 +119,7 @@ class TasksOverviewActivity : ComponentActivity() {
                 if (componentName != null) {
 
                     if (componentName.packageName == packageName) return@forEach
+                    if (componentName.packageName == "com.android.systemui") return@forEach
                     if (isLauncherPackage(componentName.packageName)) return@forEach
 
                     try {
@@ -165,21 +167,36 @@ class TasksOverviewActivity : ComponentActivity() {
     }
 
     private fun closeTask(appInfo: AppInfo) {
+        if (appInfo.packageName == packageName || appInfo.packageName == "com.android.systemui") {
+            return
+        }
         try {
-            val am = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
-            am.forceStopPackage(appInfo.packageName)
+            if (appInfo.taskId > 0) {
+                ActivityTaskManager.getService().removeTask(appInfo.taskId)
+            } else {
+                val am = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+                am.forceStopPackage(appInfo.packageName)
+            }
         } catch (e: Exception) {
             Log.e("TasksOverviewActivity", "Failed to close task ${appInfo.packageName}", e)
         }
     }
 
     private fun clearAllTasks(tasks: List<AppInfo>) {
+        val atm = ActivityTaskManager.getService()
         val am = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
         tasks.forEach { task ->
+            if (task.packageName == packageName || task.packageName == "com.android.systemui") {
+                return@forEach
+            }
             try {
-                am.forceStopPackage(task.packageName)
+                if (task.taskId > 0) {
+                    atm.removeTask(task.taskId)
+                } else {
+                    am.forceStopPackage(task.packageName)
+                }
             } catch (e: Exception) {
-                Log.e("TasksOverviewActivity", "Failed to force stop ${task.packageName}", e)
+                Log.e("TasksOverviewActivity", "Failed to remove task ${task.packageName}", e)
             }
         }
     }

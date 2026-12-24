@@ -117,8 +117,13 @@ constructor(
                 val tasks = activityManager.getRunningTasks(50)
                 tasks.mapNotNull { task ->
                     val pkg = task.baseActivity?.packageName ?: return@mapNotNull null
-                    if (pkg == "com.android.axion.axpcmode" || pkg == "com.android.launcher3")
+                    if (
+                        pkg == "com.android.axion.axpcmode" ||
+                            pkg == "com.android.launcher3" ||
+                            pkg == "com.android.systemui"
+                    ) {
                         return@mapNotNull null
+                    }
 
                     try {
                         val appInfo = packageManager.getApplicationInfo(pkg, 0)

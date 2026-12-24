@@ -174,6 +174,7 @@ class DesktopWallpaperRepository @Inject constructor(
     private fun loadSystemWallpaperLocked() {
         val wm = WallpaperManager.getInstance(context)
         var loaded: Bitmap? = null
+        var usedBuiltInFallback = false
         try {
             loaded = wm.getWallpaperFile(WallpaperManager.FLAG_SYSTEM)?.use { pfd ->
                 decodePfdBounded(pfd)
@@ -184,19 +185,42 @@ class DesktopWallpaperRepository @Inject constructor(
                     ?.let { scaleBitmapIfNeeded(it.toBitmap()) }
             }
             if (loaded == null) {
-                wm.forgetLoadedWallpaper()
-                loaded = (wm.getDrawable(WallpaperManager.FLAG_SYSTEM) ?: wm.builtInDrawable)
-                    ?.let { scaleBitmapIfNeeded(it.toBitmap()) }
+                val sysDrawable = wm.getDrawable(WallpaperManager.FLAG_SYSTEM)
+                if (sysDrawable != null) {
+                    loaded = scaleBitmapIfNeeded(sysDrawable.toBitmap())
+                } else if (_wallpaperBitmap.value == null) {
+                    usedBuiltInFallback = true
+                    loaded = wm.builtInDrawable?.let { scaleBitmapIfNeeded(it.toBitmap()) }
+                }
             }
         } catch (e: Exception) {
             Log.w(TAG, "Failed to load system wallpaper", e)
-        } finally {
-            runCatching { wm.forgetLoadedWallpaper() }
         }
         if (loaded != null) {
             _wallpaperBitmap.value = loaded
         }
         _hasCustomWallpaper.value = false
+        if (usedBuiltInFallback) {
+            systemRefreshJob?.cancel()
+            systemRefreshJob = ioScope.launch {
+                delay(400L)
+                loadMutex.withLock {
+                    if (!_hasCustomWallpaper.value) {
+                        val refreshed =
+                            runCatching {
+                                wm.getWallpaperFile(WallpaperManager.FLAG_SYSTEM)?.use { pfd ->
+                                    decodePfdBounded(pfd)
+                                } ?: wm.getDrawable(WallpaperManager.FLAG_SYSTEM)?.let {
+                                    scaleBitmapIfNeeded(it.toBitmap())
+                                }
+                            }.getOrNull()
+                        if (refreshed != null) {
+                            _wallpaperBitmap.value = refreshed
+                        }
+                    }
+                }
+            }
+        }
     }
 
     fun setWallpaper(uri: Uri) {

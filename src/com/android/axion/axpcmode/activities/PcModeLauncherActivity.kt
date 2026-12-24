@@ -61,6 +61,10 @@ import kotlinx.coroutines.delay
 @AndroidEntryPoint(ComponentActivity::class)
 class PcModeLauncherActivity : Hilt_PcModeLauncherActivity() {
 
+    companion object {
+        const val EXTRA_SKIP_INTRO = "skip_intro"
+    }
+
     @Inject lateinit var viewModel: PcModeLauncherViewModel
 
     private var notificationHelper: NotificationManagerHelper? = null
@@ -93,32 +97,37 @@ class PcModeLauncherActivity : Hilt_PcModeLauncherActivity() {
 
         TaskbarService.start(this)
 
+        val skipIntro = savedInstanceState != null ||
+            intent?.getBooleanExtra(EXTRA_SKIP_INTRO, false) == true
+
         setContent {
             AxPcModeTheme {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.surface,
                 ) {
-                    PcModeIntroAnimation(viewModel)
+                    PcModeIntroAnimation(viewModel, skipIntro)
                 }
             }
         }
     }
 
     @Composable
-    private fun PcModeIntroAnimation(viewModel: PcModeLauncherViewModel) {
+    private fun PcModeIntroAnimation(viewModel: PcModeLauncherViewModel, skipIntro: Boolean) {
 
-        val progress = remember { Animatable(0f) }
-        var showContent by remember { mutableStateOf(false) }
+        val progress = remember { Animatable(if (skipIntro) 1f else 0f) }
+        var showContent by remember { mutableStateOf(skipIntro) }
 
-        LaunchedEffect(Unit) {
-            delay(100)
-            progress.animateTo(
-                targetValue = 1f,
-                animationSpec = tween(durationMillis = 1500, easing = FastOutSlowInEasing),
-            )
-            delay(300)
-            showContent = true
+        LaunchedEffect(skipIntro) {
+            if (!skipIntro) {
+                delay(100)
+                progress.animateTo(
+                    targetValue = 1f,
+                    animationSpec = tween(durationMillis = 1500, easing = FastOutSlowInEasing),
+                )
+                delay(300)
+                showContent = true
+            }
         }
 
         Box(modifier = Modifier.fillMaxSize()) {
